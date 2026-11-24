@@ -117,6 +117,17 @@ function Region:GetText() return self._text end
 function Region:SetText(t) self._text = t end
 function Region:SetFontObject(f) self._font = f end
 function Region:GetFontObject() return self._font end
+-- Events: each frame's, fired by the test.
+local listeners = {}
+function Region:RegisterEvent(event)
+    listeners[event] = listeners[event] or {}
+    table.insert(listeners[event], self)
+end
+local function FireEvent(event, ...)
+    for _, f in ipairs(listeners[event] or {}) do f:Fire("OnEvent", event, ...) end
+end
+local said = {}
+DEFAULT_CHAT_FRAME = { AddMessage = function(_, text, r, g, b) table.insert(said, { text = text, r = r, g = g, b = b }) end }
 -- Every other widget call is accepted and answers nothing.
 setmetatable(Region, { __index = function() return function() end end })
 
@@ -210,6 +221,15 @@ local F = {}
 for _, file in ipairs({ "Core.lua", "Frame.lua" }) do
     local chunk = assert(loadfile(ROOT .. "/" .. file))
     chunk("ClassicUIForever_LFGForever", F)
+end
+
+-- The red line at each load while ClassicUI Forever's Group finder is off (his ask, 2026-11-24).
+FireEvent("PLAYER_LOGIN")
+local offLine = said[1] and said[1].text:find("Group finder", 1, true) and said[1].r == 1 and said[1].g < 0.5
+if MODE == "off" then
+    Check(#said == 1 and offLine, "one red line at load: our look is off while Group finder is unchecked")
+else
+    Check(#said == 0, "no line at load")
 end
 
 ------------------------------------------------------------------ LFG Forever's window, as its core/window.lua makes it

@@ -18,6 +18,17 @@ end
 if not (kit and kit.version == 1) then return end
 F.kit = kit
 
+-- Our look rides ClassicUI Forever's Group finder (Social): with it off, LFG Forever keeps its own look. Said in red at
+-- each load, so an unchecked box never reads as this addon broken.
+local OFF_LINE = 'ClassicUI Forever: LFG Forever is off while "Group finder" (Social) is unchecked in ClassicUI Forever\'s options.'
+local loginFrame = CreateFrame("Frame")
+loginFrame:RegisterEvent("PLAYER_LOGIN")
+loginFrame:SetScript("OnEvent", function(self)
+    self:UnregisterEvent("PLAYER_LOGIN")
+    local chat = DEFAULT_CHAT_FRAME
+    if chat and not kit.IsOn("groupFinder") then chat:AddMessage(OFF_LINE, 1, 0.13, 0.13) end
+end)
+
 local window, hooked
 local lastPoint
 local scriptsSet = {}
