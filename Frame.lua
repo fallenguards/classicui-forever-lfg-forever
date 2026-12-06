@@ -152,8 +152,12 @@ local function ChromeOff(frame)
         if panel.Bg then panel.Bg:SetAlpha(0) end
     end
     -- Its grip off: the row sizes it, as our other windows. Its drag bar kept: a drag of it moves the spot it shares
-    -- with the group finder (ClassicUI Forever's Social/FinderTabs.lua), as a drag of the finder does.
+    -- with the group finder (ClassicUI Forever's Social/FinderTabs.lua), as a drag of the finder does; only while that
+    -- spot is unlocked in our window options (the client's bar asks this before each move).
     if frame.ResizeButton then frame.ResizeButton:Hide() end
+    if frame.DragBar and kit.FinderFree then
+        frame.DragBar.onDragStartCallback = function() return kit.FinderFree() ~= false end
+    end
     if frame.CloseButton then kit.SkinCloseButton(frame.CloseButton) end
 end
 

@@ -178,6 +178,7 @@ local kit = {
     SkinScrollBarsUnder = function() end,
     SkinScrollBar = function() end,
     SkinCloseButton = function() end,
+    FinderFree = function() return calls.finderFree end,
     SkinTopTab = function() end,
     ClassicScrollBar = function(parent)
         local bar = New("Slider", nil, parent)
@@ -345,6 +346,12 @@ if MODE == "kit" then
     Check(calls.skins > 0, "old skins on its controls")
     -- A drag of its title moves the spot it shares with the finder (2026-11-24: hidden, the window could not move).
     Check(frame.DragBar:IsShown(), "its drag bar stays: the window can be dragged by its title")
+    -- 2026-12-06: it moved with the finder's spot locked.
+    local asks = frame.DragBar.onDragStartCallback
+    calls.finderFree = false
+    Check(asks and asks() == false, "the finder's spot locked: its drag bar moves nothing")
+    calls.finderFree = true
+    Check(asks() == true, "unlocked: it moves the window")
     Check(not frame.ResizeButton:IsShown(), "its grip off: the row sizes it")
     local sections = content.FilterPanel.FilterSections
     Check(sections[1]:GetParent() ~= content.FilterPanel, "the filter sections moved into the scroll")
