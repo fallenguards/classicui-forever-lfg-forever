@@ -327,6 +327,19 @@ content.ListPanel = ListPanel(content)
 content.ReportBug = CreateFrame("Button", nil, content)
 for _, key in ipairs({ "ListingTab", "BrowsingTab", "WhoListingTab", "BetterTab" }) do frame[key] = SideTab(frame) end
 frame.ResizeButton, frame.DragBar = CreateFrame("Button", nil, content), CreateFrame("Button", nil, frame)
+-- Its core/window.lua compact arrow: SetCompact hides the filter panel whole (or shows it) and places the window by its
+-- own saved spot (FitAndPlace).
+frame.CompactToggle = CreateFrame("Button", nil, content)
+frame.CompactToggle:SetScript("OnClick", function()
+    local filters = content.FilterPanel
+    if filters:IsShown() then filters:Hide() else filters:Show() end
+    frame:ClearAllPoints()
+    frame:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
+end)
+local function Toggle()
+    frame.CompactToggle:Fire("PreClick")
+    frame.CompactToggle:Fire("OnClick")
+end
 
 local ok, err = pcall(frame.Show, frame)
 Check(ok, "its first show runs without an error: " .. tostring(err))
@@ -355,6 +368,31 @@ if MODE == "kit" then
     Check(not frame.ResizeButton:IsShown(), "its grip off: the row sizes it")
     local sections = content.FilterPanel.FilterSections
     Check(sections[1]:GetParent() ~= content.FilterPanel, "the filter sections moved into the scroll")
+    -- 2026-12-06: collapsed, our double frame stayed and the side tabs stood inside the window.
+    frame:ClearAllPoints()
+    frame:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 16, -116)
+    local row = select(2, frame:GetPoint(1))
+    Toggle()
+    local p, rel, _, x, y = frame:GetPoint(1)
+    Check(frame._w == 354 and frame._h == 440, "collapsed: Era's single window, 354 x 440: " .. frame._w .. " x " .. frame._h)
+    Check(frame:GetNumPoints() == 1 and p == "TOPLEFT" and rel == row and x == 16 and y == -116,
+        "on our row's spot still, not its own")
+    Check(calls.slot == 392, "the row's room for Era's art and the side tabs")
+    local filters = content.FilterPanel
+    local _, _, _, cx, cy = filters.CategoryDropdown:GetPoint(1)
+    local _, _, _, sx, sy = filters.SearchButton:GetPoint(1)
+    Check(cx == 26 and cy == -94 and sx == 19 and sy == -411, "its drop downs on Era's spots, Search in Era's left foot box")
+    local _, _, _, tx, ty = frame.CompactToggle:GetPoint(1)
+    Check(tx == 330 and ty == -58, "its arrow on the same window spot collapsed (2026-12-06: it moved under the mouse)")
+    local tabsUp = false
+    for i = 1, 3 do tabsUp = tabsUp or _G["ClassicUIForeverLFGForeverTab" .. i]:IsShown() end
+    Check(not tabsUp, "our filter tabs gone with its filters")
+    Toggle()
+    Check(frame._w == F.Width() and frame._h == 440, "expanded: the double frame again")
+    _, _, _, cx = filters.CategoryDropdown:GetPoint(1)
+    _, _, _, tx, ty = frame.CompactToggle:GetPoint(1)
+    Check(cx ~= 26 and tx == 330 and ty == -58, "its drop downs in the filter pane, its arrow on the same spot expanded")
+    Check(_G.ClassicUIForeverLFGForeverTab1:IsShown(), "our filter tabs back")
     frame.WhoListingTab._mouseUp(frame.WhoListingTab, "LeftButton", true)
     Check(calls.who == true, "its Who tab opens our who list")
     frame:Hide()

@@ -3,6 +3,8 @@ local _, F = ...
 -- The look: the 3.x double frame our professions wear, at their size, on the Looking For Group window's spot and
 -- height. Left pane: the filters, laid again for its width (two columns, one where a cell is too wide) and scrolled,
 -- their tabs as the friends list's; Search and Role Check in the foot boxes. Right pane: the results. Our side tabs.
+-- Collapsed (its own arrow: the filters gone, the results alone): Era's single Group Browser window, as the
+-- professions' single pane.
 
 local kit = F.kit
 if not kit then return end
@@ -69,11 +71,33 @@ local CELL_INSET = 6
 local SECTION_GAP = 10
 -- Their section header's gaps (title to rule, rule, rule to content).
 local TITLE_TO_RULE, RULE_H, RULE_TO_CONTENT = 4, 4, 8
+-- Collapsed: Era's browse window (ClassicUI Forever's Group Browser sheets and spots), its own units from the window's
+-- corner. The list over the stone strip down to the foot, as that page's; its scroll column the double frame's right
+-- one (left border and channel), Era's border its right.
+local ERA_SHEETS = {
+    { key = "eraLfgBrowseTop", tc = { 0, 1, 0, 0.236 }, x = -1, y = 0, w = 512, h = 121 },
+    { key = "eraLfgFrame", tc = { 0, 1, 0.236, 0.5 }, x = 0, y = 121, w = 512, h = 135 },
+    { key = "eraLfgFrame", tc = { 0, 1, 0.5, 1 }, x = 0, y = 256, w = 512, h = 256 },
+}
+local ERA_FLOOR = { 22, 129, 345, 410 }
+local ERA_COLUMN_X, COLUMN_FROM, COLUMN_TO = 323, 649, 671
+local COLUMN_HEAD, COLUMN_FOOT, COLUMN_END = 74, 411, 26
+local ERA_LIST = { 24, 130, 322, 408 }
+local ERA_THIN_TOP, ERA_THIN_BOTTOM = 129, 408
+-- The activity drop down 20 short of Era's: its filters-set warning hangs left of the arrow.
+local ERA_CATEGORY, ERA_ACTIVITY = { 26, 94, 118 }, { 149, 94, 147 }
+local ERA_FOOT_Y, ERA_FOOT_H, ERA_SEARCH_FOOT, ERA_CLOSE_FOOT = 411, 22, { 19, 111 }, { 235, 109 }
+local ERA_TITLE_RIGHT, ERA_CLOSE_X, ERA_EYE_Y = 310, 326, 5
+-- Its collapse arrow on one window spot in both modes, so clicks in a row stay on it: under the title strip, clear of
+-- the single frame's right border.
+local TOGGLE_X, TOGGLE_Y = 330, 58
+
 -- The first side tab off the frame's top right, as the finder's off its art; our finder tabs' faces by page.
 local SIDE_X, SIDE_Y = -3, -58
 local PAGE_TABS = { "ListingTab", "BrowsingTab", "WhoListingTab" }
 
-local skin, scroll, child, bar
+local skin, scroll, child, bar, borderOver, eyeBack, eyeFace, ourClose
+local doubleArt, singleArt = {}, {}
 local ourTabs = {}
 local glows = setmetatable({}, { __mode = "k" })
 local laid = setmetatable({}, { __mode = "k" })
@@ -88,6 +112,25 @@ local function Box(region, rect)
     region:SetPoint("BOTTOMRIGHT", F.window, "TOPLEFT", X(rect[3]), -rect[4])
 end
 
+-- Era's units: no shift.
+local function EraBox(region, rect)
+    region:ClearAllPoints()
+    region:SetPoint("TOPLEFT", F.window, "TOPLEFT", rect[1], -rect[2])
+    region:SetPoint("BOTTOMRIGHT", F.window, "TOPLEFT", rect[3], -rect[4])
+end
+
+local function EraAt(region, x, y, w, h)
+    region:ClearAllPoints()
+    region:SetPoint("TOPLEFT", F.window, "TOPLEFT", x, -y)
+    if w then region:SetSize(w, h or region:GetHeight()) end
+end
+
+-- Its filters hidden by its own arrow: the results alone.
+function F.Collapsed(frame)
+    local filters = frame.Content.FilterPanel
+    return filters ~= nil and not filters:IsShown()
+end
+
 ---------------------------------------------------------------- the frame
 
 local function Art()
@@ -96,20 +139,63 @@ local function Art()
         kit.SetTex(tex, sheet.key)
         tex:SetSize(sheet.w, SHEET_H)
         tex:SetPoint("TOPLEFT", F.window, "TOPLEFT", ART_X + sheet.x, 0)
+        doubleArt[#doubleArt + 1] = tex
     end
     local stone = skin:CreateTexture(nil, "BACKGROUND", nil, 1)
     kit.SetTex(stone, SHEETS[1].key)
     stone:SetTexCoord(STONE.fromX / 512, (STONE.fromX + STONE.w) / 512, STONE.y / 512, (STONE.y + STONE.h) / 512)
     stone:SetSize(STONE.w, STONE.h)
     stone:SetPoint("TOPLEFT", F.window, "TOPLEFT", X(STONE.x), -STONE.y)
+    doubleArt[#doubleArt + 1] = stone
     for _, rect in ipairs({ LEFT_PANE, RIGHT_PANE }) do
         local fill = kit.TileTex(skin:CreateTexture(nil, "BACKGROUND", nil, 2), "marbleBg", nil, kit.PANE_SHADE)
         Box(fill, rect)
+        doubleArt[#doubleArt + 1] = fill
     end
+end
+
+-- Collapsed: Era's sheets, the floor, and the column's head, middle and foot from the right sheet.
+local function SingleArt()
+    for _, sheet in ipairs(ERA_SHEETS) do
+        local tex = skin:CreateTexture(nil, "BACKGROUND", nil, 0)
+        kit.SetTex(tex, sheet.key)
+        tex:SetTexCoord(unpack(sheet.tc))
+        tex:SetSize(sheet.w, sheet.h)
+        tex:SetPoint("TOPLEFT", F.window, "TOPLEFT", sheet.x, -sheet.y)
+        singleArt[#singleArt + 1] = tex
+    end
+    local floor = kit.TileTex(skin:CreateTexture(nil, "BACKGROUND", nil, 2), "marbleBg", nil, kit.PANE_SHADE)
+    EraBox(floor, ERA_FLOOR)
+    singleArt[#singleArt + 1] = floor
+    local right = SHEETS[2]
+    local left, cut = (COLUMN_FROM - right.x) / right.w, (COLUMN_TO - right.x) / right.w
+    local w = COLUMN_TO - COLUMN_FROM
+    local pieces = {
+        { COLUMN_HEAD, COLUMN_HEAD + COLUMN_END, ERA_FLOOR[2], ERA_FLOOR[2] + COLUMN_END },
+        { COLUMN_HEAD + COLUMN_END, COLUMN_FOOT - COLUMN_END, ERA_FLOOR[2] + COLUMN_END, ERA_FLOOR[4] - COLUMN_END },
+        { COLUMN_FOOT - COLUMN_END, COLUMN_FOOT, ERA_FLOOR[4] - COLUMN_END, ERA_FLOOR[4] },
+    }
+    for _, piece in ipairs(pieces) do
+        local tex = skin:CreateTexture(nil, "BACKGROUND", nil, 3)
+        kit.SetTex(tex, right.key)
+        tex:SetTexCoord(left, cut, piece[1] / SHEET_H, piece[2] / SHEET_H)
+        EraBox(tex, { ERA_COLUMN_X, piece[3], ERA_COLUMN_X + w, piece[4] })
+        singleArt[#singleArt + 1] = tex
+    end
+end
+
+local function ArtShown(single)
+    for _, tex in ipairs(doubleArt) do tex:SetShown(not single) end
+    for _, tex in ipairs(singleArt) do tex:SetShown(single) end
+    if borderOver then borderOver:SetShown(not single) end
+    local y = single and ERA_EYE_Y or EYE_Y
+    if eyeBack then eyeBack:SetPoint("TOPLEFT", F.window, "TOPLEFT", EYE_BACK_X, -y) end
+    if eyeFace then eyeFace:SetPoint("TOPLEFT", F.window, "TOPLEFT", EYE_X, -y) end
 end
 
 local function BorderOverTabs(frame)
     local over = CreateFrame("Frame", nil, frame)
+    borderOver = over
     over:SetAllPoints(frame)
     over:SetFrameLevel(frame:GetFrameLevel() + 2)
     local sheet = SHEETS[2]
@@ -132,6 +218,7 @@ local function Eye()
     back:SetSize(64, 64)
     back:SetPoint("TOPLEFT", F.window, "TOPLEFT", EYE_BACK_X, -EYE_BACK_Y)
     local eye = skin:CreateTexture(nil, "BACKGROUND", nil, -7)
+    eyeBack, eyeFace = back, eye
     eye:SetTexture(EYE)
     eye:SetTexCoord(unpack(EYE_FIRST))
     eye:SetSize(64, 64)
@@ -438,7 +525,7 @@ local function SyncTabs()
     local prev
     for _, entry in ipairs(ourTabs) do
         local theirs = panel:GetTabButton(entry.id)
-        local shown = theirs ~= nil and theirs:IsShown()
+        local shown = theirs ~= nil and theirs:IsShown() and panel:IsShown()
         entry.tab:SetShown(shown)
         if shown then
             entry.tab:ClearAllPoints()
@@ -751,6 +838,7 @@ function F.Dress(frame)
     skin:SetAllPoints(frame)
     skin:SetFrameLevel(frame:GetFrameLevel())
     Art()
+    SingleArt()
     BorderOverTabs(frame)
     Eye()
     ChromeOff(frame)
@@ -767,35 +855,90 @@ function F.Dress(frame)
     close:SetText(CLOSE)
     close:SetScript("OnClick", function() frame:Hide() end)
     kit.SkinRedButton(close)
-    close:SetPoint("TOPLEFT", frame, "TOPLEFT", X(CLOSE_FOOT[1]), -FOOT_TOP)
-    close:SetSize(CLOSE_FOOT[2], FOOT_H)
+    ourClose = close
+    -- Its arrow re-places the window by its own saved spot: our row's anchor put back, the frame laid for the mode.
+    local toggle = frame.CompactToggle
+    if toggle then
+        local anchor
+        toggle:HookScript("PreClick", function()
+            anchor = frame:GetNumPoints() == 1 and { frame:GetPoint(1) } or nil
+        end)
+        toggle:HookScript("OnClick", function()
+            if anchor then
+                frame:ClearAllPoints()
+                frame:SetPoint(unpack(anchor))
+            end
+            F.Fit(frame)
+        end)
+    end
     kit.Attach(skin, { name = "lfgf.rows", every = 0.1, fn = DressLists })
 end
 
 -- Every show: its size, its pieces on our spots (it places none of them again, its own size and place calls aside).
-function F.Fit(frame)
-    local w = F.Width()
-    frame:SetResizeBounds(w, ERA_H, w, ERA_H)
-    frame:SetSize(w, ERA_H)
-    local content = frame.Content
+-- Collapsed: its search row on Era's dropdown spots, Search and Close in Era's foot boxes, the list beside the column.
+local function FitSingle(content)
+    local filters = content.FilterPanel
+    local category, activity, search = filters.CategoryDropdown, filters.ActivityDropdown, filters.SearchButton
+    if category then EraAt(category, ERA_CATEGORY[1], ERA_CATEGORY[2], ERA_CATEGORY[3]) end
+    if activity then EraAt(activity, ERA_ACTIVITY[1], ERA_ACTIVITY[2], ERA_ACTIVITY[3]) end
+    if search then EraAt(search, ERA_SEARCH_FOOT[1], ERA_FOOT_Y, ERA_SEARCH_FOOT[2], ERA_FOOT_H) end
+    if ourClose then EraAt(ourClose, ERA_CLOSE_FOOT[1], ERA_FOOT_Y, ERA_CLOSE_FOOT[2], ERA_FOOT_H) end
+    local list = content.ListPanel
+    EraBox(list, ERA_LIST)
+    local box, thin = list.ScrollBox, list.ScrollBar
+    if box then
+        box:ClearAllPoints()
+        box:SetPoint("TOPLEFT", list, "TOPLEFT", 2, -2)
+        box:SetPoint("BOTTOMRIGHT", list, "BOTTOMRIGHT", -2, 2)
+    end
+    if thin then
+        local x = ERA_COLUMN_X + RIGHT_COLUMN - COLUMN_FROM
+        thin:ClearAllPoints()
+        thin:SetPoint("TOP", F.window, "TOPLEFT", x, -ERA_THIN_TOP)
+        thin:SetPoint("BOTTOM", F.window, "TOPLEFT", x, -ERA_THIN_BOTTOM)
+    end
+end
+
+local function FitDouble(content)
     local filters = content.FilterPanel
     Box(filters, { LEFT_PANE[1] + FILTER_INSET, LEFT_PANE[2] + FILTER_INSET, LEFT_PANE[3] - FILTER_INSET,
         LEFT_PANE[4] - FILTER_INSET })
     SearchRow(filters)
     PlaceSideLists(filters)
     PlaceList(content.ListPanel)
+    if ourClose then
+        ourClose:ClearAllPoints()
+        ourClose:SetPoint("TOPLEFT", F.window, "TOPLEFT", X(CLOSE_FOOT[1]), -FOOT_TOP)
+        ourClose:SetSize(CLOSE_FOOT[2], FOOT_H)
+    end
+end
+
+function F.Fit(frame)
+    local single = F.Collapsed(frame)
+    local w = single and F.ERA_W or F.Width()
+    frame:SetResizeBounds(w, ERA_H, w, ERA_H)
+    frame:SetSize(w, ERA_H)
+    kit.SetSlotWidth(frame, w + kit.SIDE_TAB_SLOT - F.ERA_W)
+    ArtShown(single)
+    local content = frame.Content
+    if single then FitSingle(content) else FitDouble(content) end
     local title = content.TitleContainer
     if title then
         title:ClearAllPoints()
-        title:SetPoint("TOPLEFT", frame, "TOPLEFT", X(TITLE_LEFT), -TITLE_Y)
-        title:SetPoint("TOPRIGHT", frame, "TOPLEFT", X(TITLE_RIGHT), -TITLE_Y)
+        title:SetPoint("TOPLEFT", frame, "TOPLEFT", single and TITLE_LEFT or X(TITLE_LEFT), -TITLE_Y)
+        title:SetPoint("TOPRIGHT", frame, "TOPLEFT", single and ERA_TITLE_RIGHT or X(TITLE_RIGHT), -TITLE_Y)
     end
     local close = frame.CloseButton
     if close then
         close:ClearAllPoints()
-        close:SetPoint("TOPLEFT", frame, "TOPLEFT", X(CLOSE_X), -CLOSE_Y)
+        close:SetPoint("TOPLEFT", frame, "TOPLEFT", single and ERA_CLOSE_X or X(CLOSE_X), -CLOSE_Y)
         close:SetSize(CLOSE_SIZE, CLOSE_SIZE)
         close:SetFrameLevel(frame:GetFrameLevel() + 20)
+    end
+    local toggle = frame.CompactToggle
+    if toggle then
+        toggle:ClearAllPoints()
+        toggle:SetPoint("CENTER", frame, "TOPLEFT", TOGGLE_X, -TOGGLE_Y)
     end
     local bug = content.ReportBug
     if bug then
