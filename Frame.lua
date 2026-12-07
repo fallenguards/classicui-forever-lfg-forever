@@ -872,6 +872,8 @@ function F.Dress(frame)
         end)
     end
     kit.Attach(skin, { name = "lfgf.rows", every = 0.1, fn = DressLists })
+    -- The finder's lock and reset on its title bar: one switch for the spot the two windows share.
+    if kit.FinderWindowLock then kit.FinderWindowLock(frame) end
 end
 
 -- Every show: its size, its pieces on our spots (it places none of them again, its own size and place calls aside).

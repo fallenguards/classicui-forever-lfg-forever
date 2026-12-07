@@ -175,6 +175,7 @@ local kit = {
     SkinCheckbox = function() calls.skins = calls.skins + 1 end,
     SkinDropdown = function() end,
     EraDropdownArt = function() end,
+    FinderWindowLock = function(frame) calls.lock = frame end,
     SkinScrollBarsUnder = function() end,
     SkinScrollBar = function() end,
     SkinCloseButton = function() end,
@@ -350,6 +351,7 @@ if MODE == "kit" then
     Check(calls.lend == 1 and calls.hosts and calls.hosts[1] == frame.ListingTab and calls.hosts[3] == frame.WhoListingTab,
         "its page tabs handed to the finder's tabs")
     Check(calls.adopt >= 1 and calls.first and calls.first[1] == frame, "its side tabs taken from the first spot")
+    Check(calls.lock == frame, "the finder's lock and reset on its window (2026-12-06: it had none)")
     Check(frame._w == F.Width() and frame._h == 440, "the double frame's size: " .. frame._w .. " x " .. frame._h)
     Check(F.Width() < 700, "no wider than the double frame")
     Check(calls.slot == F.Width() + 392 - 354, "room for the side tabs past the art")
