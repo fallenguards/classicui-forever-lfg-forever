@@ -403,6 +403,24 @@ else
     Check(frame._w == 0, "its size untouched")
 end
 
+-- One arrow spot on every drop down (skill era-dropdown); ClassicUI Forever owns it, older ones read these numbers.
+do
+    local found = 0
+    for _, file in ipairs({ "Core.lua", "Frame.lua" }) do
+        local handle = assert(io.open(ROOT .. "/" .. file, "r"))
+        for line in handle:lines() do
+            local args = line:match("kit%.EraDropdownArt%(([^)]*)%)")
+            if args then
+                found = found + 1
+                Check(args:match(",%s*(.-)$") == "-2, 0, -27",
+                    file .. ": a drop down given the one arrow spot (2026-12-06: -4 stood it apart): " .. args)
+            end
+        end
+        handle:close()
+    end
+    Check(found > 0, "its drop down calls were read")
+end
+
 if failed > 0 then
     print(failed .. " check(s) failed")
     os.exit(1)

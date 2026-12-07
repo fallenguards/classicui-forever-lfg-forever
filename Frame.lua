@@ -576,7 +576,7 @@ local function SkinUnder(frame, depth)
         if kind == "CheckButton" and kid.Text then
             kit.SkinCheckbox(kid)
         elseif kind == "DropdownButton" and IsDropdown(kid) then
-            kit.EraDropdownArt(kid, -4, 0, -27)
+            kit.EraDropdownArt(kid, -2, 0, -27)
             kid.Text:SetFontObject("GameFontHighlightSmall")
         elseif kind == "Button" and IsPanelButton(kid) and not kid.GetTabID then
             kit.SkinRedButton(kid)
