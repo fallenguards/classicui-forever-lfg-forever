@@ -5,6 +5,8 @@ LFG Forever's window in the classic look of [ClassicUI Forever](https://www.curs
 - One window at a time: LFG Forever opens where the Looking For Group window stood, and the other closes.
 - Its side tabs look and work like the Looking For Group window's: Create Listing and Group Browser take you back to those pages in the same spot.
 - A classic double pane, as the professions window: your filters on the left, with Filters, Whispers and Player ratings tabs like the friends list's, and the groups and players found on the right.
+- Its collapse arrow folds it to the single Group Browser window and back, on the same spot.
+- Its title bar has the Looking For Group window's lock and reset: one setting moves or holds both windows.
 - Classic checkboxes, drop downs, red buttons and scroll bars, in silver or in the Bronze Forever theme.
 
 ## How to use it
