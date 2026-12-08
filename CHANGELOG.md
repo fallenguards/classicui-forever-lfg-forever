@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.1.0] - 2026-12-08
+
+### Added
+- The window's title bar has the Looking For Group window's lock and reset: one setting moves or holds both windows (with ClassicUI Forever 0.68.0).
+
+### Changed
+- Collapsed with its arrow, the window is the classic single Group Browser window; expanded, the double pane. The arrow stays on the same spot in both, so it can be clicked again without moving the mouse.
+- Dragging its top moves the window only while the Looking For Group window is unlocked.
+
+### Fixed
+- Drop down arrows sit in the same spot as ClassicUI Forever's.
+
 ## [1.0.1] - 2026-11-24
 
 ### Fixed
